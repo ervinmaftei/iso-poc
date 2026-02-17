@@ -1,0 +1,393 @@
+{
+  "info": {
+    "name": "Xelerator – Txn Processer",
+    "description": "Full end-to-end test flow for txn_processer supporting both ISO 8583 and ISO 20022.\n\nEvery /txn/* call is persisted to the transaction table (H2).\n\n## Recommended order\n1. **Setup** – upload & activate client message sets (ISO 8583 + ISO 20022)\n2. **Outbound** – run /txn/outbound to produce client-specific output (hex or XML)\n3. **Inbound** – paste the output into /txn/inbound for round-trip\n4. **DB check** – open H2 console to inspect stored transactions\n\n## Build ZIPs first\n```\ncd iso8583_message_set && mvn clean package\ncd iso20022_message_set && mvn clean package\n```\n\n## Headers\n- `X-Client-Id` (required) – selects the active message set from DB\n- `X-Txn-Id` (optional) – correlation id; auto-generated UUID if omitted",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1 – Setup (Message Sets)",
+      "description": "Register client message set ZIPs.\n\nBuild ZIPs first:\n```\ncd iso8583_message_set && mvn clean package\ncd iso20022_message_set && mvn clean package\n```",
+      "item": [
+        {
+          "name": "1.1 Upload client_alpha (ISO 8583)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/message-sets/upload",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "message-sets", "upload"]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "clientId", "value": "client_alpha", "type": "text" },
+                { "key": "version", "value": "1.0", "type": "text" },
+                { "key": "description", "value": "Client Alpha ISO 8583 v1.0", "type": "text" },
+                { "key": "messageSetType", "value": "ISO8583", "type": "text" },
+                { "key": "file", "type": "file", "src": "", "description": "Select iso8583_message_set/target/iso8583_message_set-1.0-SNAPSHOT-client-alpha.zip" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "1.2 Upload client_beta (ISO 8583)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/message-sets/upload",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "message-sets", "upload"]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "clientId", "value": "client_beta", "type": "text" },
+                { "key": "version", "value": "1.0", "type": "text" },
+                { "key": "description", "value": "Client Beta ISO 8583 v1.0", "type": "text" },
+                { "key": "messageSetType", "value": "ISO8583", "type": "text" },
+                { "key": "file", "type": "file", "src": "", "description": "Select iso8583_message_set/target/iso8583_message_set-1.0-SNAPSHOT-client-beta.zip" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "1.3 Upload client_gamma (ISO 20022)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/message-sets/upload",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "message-sets", "upload"]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "clientId", "value": "client_gamma", "type": "text" },
+                { "key": "version", "value": "1.0", "type": "text" },
+                { "key": "description", "value": "Client Gamma ISO 20022 v1.0", "type": "text" },
+                { "key": "messageSetType", "value": "ISO20022", "type": "text" },
+                { "key": "file", "type": "file", "src": "", "description": "Select iso20022_message_set/target/iso20022_message_set-1.0-SNAPSHOT-client-gamma.zip" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "1.4 Activate client_alpha v1.0",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/message-sets/client_alpha/activate/1.0",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "message-sets", "client_alpha", "activate", "1.0"]
+            }
+          }
+        },
+        {
+          "name": "1.5 Activate client_beta v1.0",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/message-sets/client_beta/activate/1.0",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "message-sets", "client_beta", "activate", "1.0"]
+            }
+          }
+        },
+        {
+          "name": "1.6 Activate client_gamma v1.0",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/message-sets/client_gamma/activate/1.0",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "message-sets", "client_gamma", "activate", "1.0"]
+            }
+          }
+        },
+        {
+          "name": "1.7 List all message sets",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/message-sets",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "message-sets"]
+            },
+            "description": "Verify all three clients appear with correct messageSetType and active=true."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 – ISO 8583 Outbound (Canonical → ISO hex)",
+      "description": "Send canonical JSON → get ISO 8583 hex.\nRun these FIRST to obtain valid hex values for section 3.",
+      "item": [
+        {
+          "name": "2.1 Outbound – client_alpha (0200 request)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Client-Id", "value": "client_alpha" },
+              { "key": "X-Txn-Id", "value": "out-alpha-001" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/txn/outbound",
+              "host": ["{{baseUrl}}"],
+              "path": ["txn", "outbound"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"messageType\": \"TXN_REQUEST\",\n  \"mti\": \"0200\",\n  \"processingCode\": \"000000\",\n  \"card\": {\n    \"pan\": \"4123456789012345\",\n    \"expirationDate\": \"2512\",\n    \"sequenceNumber\": \"001\",\n    \"track2Data\": \"4123456789012345D25121011234500001\"\n  },\n  \"transaction\": {\n    \"amount\": 100.00,\n    \"currencyCode\": \"840\",\n    \"transmissionDateTime\": \"0120120000\",\n    \"stan\": \"112233\",\n    \"localTransactionTime\": \"120000\",\n    \"localTransactionDate\": \"0120\"\n  },\n  \"terminal\": {\n    \"terminalId\": \"TERM0001\",\n    \"acceptorIdCode\": \"MERCHANT000001 \",\n    \"acceptorNameLocation\": \"Test Merchant Location          \"\n  },\n  \"acquirer\": {\n    \"institutionId\": \"123456\",\n    \"retrievalReferenceNumber\": \"240120112233\"\n  },\n  \"pos\": {\n    \"entryMode\": \"051\",\n    \"conditionCode\": \"00\",\n    \"pinCaptureCode\": \"12\"\n  }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "description": "Copy `isoHex` from response and paste into request 3.1 for round-trip."
+          }
+        },
+        {
+          "name": "2.2 Outbound – client_alpha (0210 response)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Client-Id", "value": "client_alpha" },
+              { "key": "X-Txn-Id", "value": "out-alpha-002" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/txn/outbound",
+              "host": ["{{baseUrl}}"],
+              "path": ["txn", "outbound"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"messageType\": \"TXN_RESPONSE\",\n  \"mti\": \"0210\",\n  \"processingCode\": \"000000\",\n  \"card\": {\n    \"pan\": \"4123456789012345\",\n    \"expirationDate\": \"2512\"\n  },\n  \"transaction\": {\n    \"amount\": 100.00,\n    \"currencyCode\": \"840\",\n    \"transmissionDateTime\": \"0120120000\",\n    \"stan\": \"112233\",\n    \"localTransactionTime\": \"120000\",\n    \"localTransactionDate\": \"0120\"\n  },\n  \"terminal\": {\n    \"terminalId\": \"TERM0001\",\n    \"acceptorIdCode\": \"MERCHANT000001 \"\n  },\n  \"acquirer\": {\n    \"institutionId\": \"123456\",\n    \"retrievalReferenceNumber\": \"240120112233\"\n  },\n  \"response\": {\n    \"responseCode\": \"00\",\n    \"authorizationIdResponse\": \"A12345\"\n  }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "description": "Copy `isoHex` from response and paste into request 3.2."
+          }
+        },
+        {
+          "name": "2.3 Outbound – client_beta (0200 request)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Client-Id", "value": "client_beta" },
+              { "key": "X-Txn-Id", "value": "out-beta-001" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/txn/outbound",
+              "host": ["{{baseUrl}}"],
+              "path": ["txn", "outbound"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"messageType\": \"TXN_REQUEST\",\n  \"mti\": \"0200\",\n  \"processingCode\": \"000000\",\n  \"card\": {\n    \"pan\": \"5412345678901234\"\n  },\n  \"transaction\": {\n    \"amount\": 250.00,\n    \"currencyCode\": \"978\",\n    \"transmissionDateTime\": \"0120153000\",\n    \"stan\": \"445566\",\n    \"localTransactionTime\": \"153000\",\n    \"localTransactionDate\": \"0120\"\n  },\n  \"terminal\": {\n    \"terminalId\": \"BETTERM1\",\n    \"acceptorIdCode\": \"BETAMERCH00001 \"\n  }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "description": "Copy `isoHex` from response and paste into request 3.3."
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 – ISO 8583 Inbound (ISO hex → Canonical)",
+      "description": "Send raw ISO 8583 hex (text/plain) → get canonical JSON.\nPaste hex values from section 2.",
+      "item": [
+        {
+          "name": "3.1 Inbound – client_alpha (0200 from 2.1)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "text/plain" },
+              { "key": "X-Client-Id", "value": "client_alpha" },
+              { "key": "X-Txn-Id", "value": "in-alpha-001" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/txn/inbound",
+              "host": ["{{baseUrl}}"],
+              "path": ["txn", "inbound"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "PASTE_isoHex_FROM_2.1_HERE"
+            },
+            "description": "Paste `isoHex` from 2.1. Compare canonical output with original."
+          }
+        },
+        {
+          "name": "3.2 Inbound – client_alpha (0210 from 2.2)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "text/plain" },
+              { "key": "X-Client-Id", "value": "client_alpha" },
+              { "key": "X-Txn-Id", "value": "in-alpha-002" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/txn/inbound",
+              "host": ["{{baseUrl}}"],
+              "path": ["txn", "inbound"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "PASTE_isoHex_FROM_2.2_HERE"
+            }
+          }
+        },
+        {
+          "name": "3.3 Inbound – client_beta (0200 from 2.3)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "text/plain" },
+              { "key": "X-Client-Id", "value": "client_beta" },
+              { "key": "X-Txn-Id", "value": "in-beta-001" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/txn/inbound",
+              "host": ["{{baseUrl}}"],
+              "path": ["txn", "inbound"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "PASTE_isoHex_FROM_2.3_HERE"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 – ISO 20022 Outbound (Canonical → XML)",
+      "description": "Send canonical JSON for client_gamma → get ISO 20022 XML.\nThe controller auto-detects ISO20022 from client_gamma's messageSetType.",
+      "item": [
+        {
+          "name": "4.1 Outbound – client_gamma (pacs.008 payment request)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Client-Id", "value": "client_gamma" },
+              { "key": "X-Txn-Id", "value": "out-gamma-001" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/txn/outbound",
+              "host": ["{{baseUrl}}"],
+              "path": ["txn", "outbound"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"messageType\": \"PAYMENT_REQUEST\",\n  \"transaction\": {\n    \"amount\": 1000.00,\n    \"currencyCode\": \"EUR\"\n  },\n  \"paymentInfo\": {\n    \"messageId\": \"MSG-20240115-001\",\n    \"instructionId\": \"INSTR-001\",\n    \"endToEndId\": \"E2E-001\",\n    \"creationDateTime\": \"2024-01-15T10:30:00\",\n    \"settlementMethod\": \"INDA\",\n    \"chargeBearer\": \"SLEV\"\n  },\n  \"originator\": {\n    \"name\": \"John Doe\",\n    \"iban\": \"DE89370400440532013000\",\n    \"bic\": \"COBADEFFXXX\"\n  },\n  \"beneficiary\": {\n    \"name\": \"Jane Smith\",\n    \"iban\": \"FR7630006000011234567890189\",\n    \"bic\": \"BNPAFRPPXXX\"\n  }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "description": "Sends a canonical payment request for client_gamma (ISO 20022).\nResponse contains `xml` with a pacs.008 XML message.\nCopy the XML and paste into 5.1 for round-trip."
+          }
+        },
+        {
+          "name": "4.2 Outbound – client_gamma (pacs.002 payment status)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Client-Id", "value": "client_gamma" },
+              { "key": "X-Txn-Id", "value": "out-gamma-002" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/txn/outbound",
+              "host": ["{{baseUrl}}"],
+              "path": ["txn", "outbound"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"messageType\": \"PAYMENT_STATUS\",\n  \"paymentInfo\": {\n    \"messageId\": \"STATUS-20240115-001\",\n    \"instructionId\": \"INSTR-001\",\n    \"endToEndId\": \"E2E-001\",\n    \"transactionStatus\": \"ACCP\",\n    \"creationDateTime\": \"2024-01-15T10:31:00\"\n  },\n  \"response\": {\n    \"responseCode\": \"ACCP\"\n  }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "description": "Sends a canonical payment status for client_gamma.\nResponse contains `xml` with a pacs.002 XML message."
+          }
+        }
+      ]
+    },
+    {
+      "name": "5 – ISO 20022 Inbound (XML → Canonical)",
+      "description": "Send raw ISO 20022 XML (text/plain) for client_gamma → get canonical JSON.\nThe XML is validated against XSD before transformation.",
+      "item": [
+        {
+          "name": "5.1 Inbound – client_gamma (pacs.008 payment request)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "text/plain" },
+              { "key": "X-Client-Id", "value": "client_gamma" },
+              { "key": "X-Txn-Id", "value": "in-gamma-001" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/txn/inbound",
+              "host": ["{{baseUrl}}"],
+              "path": ["txn", "inbound"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Document xmlns=\"urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08\">\n  <FIToFICstmrCdtTrf>\n    <GrpHdr>\n      <MsgId>MSG-20240115-001</MsgId>\n      <CreDtTm>2024-01-15T10:30:00</CreDtTm>\n      <NbOfTxs>1</NbOfTxs>\n      <SttlmInf>\n        <SttlmMtd>INDA</SttlmMtd>\n      </SttlmInf>\n    </GrpHdr>\n    <CdtTrfTxInf>\n      <PmtId>\n        <InstrId>INSTR-001</InstrId>\n        <EndToEndId>E2E-001</EndToEndId>\n      </PmtId>\n      <IntrBkSttlmAmt Ccy=\"EUR\">1000.00</IntrBkSttlmAmt>\n      <ChrgBr>SLEV</ChrgBr>\n      <Dbtr>\n        <Nm>John Doe</Nm>\n      </Dbtr>\n      <DbtrAcct>\n        <Id>\n          <IBAN>DE89370400440532013000</IBAN>\n        </Id>\n      </DbtrAcct>\n      <DbtrAgt>\n        <FinInstnId>\n          <BICFI>COBADEFFXXX</BICFI>\n        </FinInstnId>\n      </DbtrAgt>\n      <CdtrAgt>\n        <FinInstnId>\n          <BICFI>BNPAFRPPXXX</BICFI>\n        </FinInstnId>\n      </CdtrAgt>\n      <Cdtr>\n        <Nm>Jane Smith</Nm>\n      </Cdtr>\n      <CdtrAcct>\n        <Id>\n          <IBAN>FR7630006000011234567890189</IBAN>\n        </Id>\n      </CdtrAcct>\n    </CdtTrfTxInf>\n  </FIToFICstmrCdtTrf>\n</Document>"
+            },
+            "description": "Sends a pacs.008 XML for client_gamma.\nThe transformer will:\n1. Validate against XSD\n2. Parse XML to flat map\n3. Detect pacs.008 namespace → pick iso20022_to_canonical/payment_request.ftl\n4. Return canonical JSON"
+          }
+        },
+        {
+          "name": "5.2 Inbound – client_gamma (pacs.002 payment status)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "text/plain" },
+              { "key": "X-Client-Id", "value": "client_gamma" },
+              { "key": "X-Txn-Id", "value": "in-gamma-002" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/txn/inbound",
+              "host": ["{{baseUrl}}"],
+              "path": ["txn", "inbound"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Document xmlns=\"urn:iso:std:iso:20022:tech:xsd:pacs.002.001.10\">\n  <FIToFIPmtStsRpt>\n    <GrpHdr>\n      <MsgId>STATUS-20240115-001</MsgId>\n      <CreDtTm>2024-01-15T10:31:00</CreDtTm>\n    </GrpHdr>\n    <TxInfAndSts>\n      <OrgnlInstrId>INSTR-001</OrgnlInstrId>\n      <OrgnlEndToEndId>E2E-001</OrgnlEndToEndId>\n      <TxSts>ACCP</TxSts>\n    </TxInfAndSts>\n  </FIToFIPmtStsRpt>\n</Document>"
+            },
+            "description": "Sends a pacs.002 payment status XML for client_gamma."
+          }
+        }
+      ]
+    },
+    {
+      "name": "6 – DB Inspection",
+      "description": "Open http://localhost:8080/h2-console in your browser.\nJDBC URL: `jdbc:h2:file:./data/txn_processer_db`\nUsername: `sa` | Password: (empty)",
+      "item": [
+        {
+          "name": "6.1 H2 Console (open in browser)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/h2-console",
+              "host": ["{{baseUrl}}"],
+              "path": ["h2-console"]
+            },
+            "description": "Open in browser, not Postman.\n\nUseful SQL:\n```sql\nSELECT * FROM CLIENT_MESSAGE_SET;\nSELECT TXN_ID, CLIENT_ID, DIRECTION, MTI, AMOUNT, CURRENCY_CODE, CREATED_AT FROM TRANSACTION ORDER BY CREATED_AT DESC;\n```"
+          }
+        }
+      ]
+    }
+  ]
+}

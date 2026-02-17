@@ -1,0 +1,11 @@
+com/endava/xelerator/canonical/PaymentInfoData.class
+com/endava/xelerator/canonical/CanonicalTransaction.class
+com/endava/xelerator/canonical/AdditionalData.class
+com/endava/xelerator/canonical/OriginatorData.class
+com/endava/xelerator/canonical/CardData.class
+com/endava/xelerator/canonical/ResponseData.class
+com/endava/xelerator/canonical/BeneficiaryData.class
+com/endava/xelerator/canonical/PosData.class
+com/endava/xelerator/canonical/TerminalData.class
+com/endava/xelerator/canonical/TransactionData.class
+com/endava/xelerator/canonical/AcquirerData.class

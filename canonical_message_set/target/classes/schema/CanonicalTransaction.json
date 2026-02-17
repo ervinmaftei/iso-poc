@@ -1,0 +1,259 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CanonicalTransaction",
+  "description": "Internal canonical representation of a payment transaction. Single source of truth — auto-generates the Java DTO at build time via jsonschema2pojo.",
+  "type": "object",
+  "javaType": "com.endava.xelerator.canonical.CanonicalTransaction",
+  "properties": {
+    "messageType": {
+      "type": "string",
+      "description": "Message type (TXN_REQUEST, TXN_RESPONSE, PAYMENT_REQUEST, PAYMENT_STATUS)"
+    },
+    "mti": {
+      "type": "string",
+      "description": "Message Type Indicator (ISO field 0)"
+    },
+    "processingCode": {
+      "type": "string",
+      "description": "Processing Code (ISO field 3)"
+    },
+    "card": {
+      "$ref": "#/definitions/CardData"
+    },
+    "transaction": {
+      "$ref": "#/definitions/TransactionData"
+    },
+    "terminal": {
+      "$ref": "#/definitions/TerminalData"
+    },
+    "acquirer": {
+      "$ref": "#/definitions/AcquirerData"
+    },
+    "pos": {
+      "$ref": "#/definitions/PosData"
+    },
+    "response": {
+      "$ref": "#/definitions/ResponseData"
+    },
+    "additional": {
+      "$ref": "#/definitions/AdditionalData"
+    },
+    "originator": {
+      "$ref": "#/definitions/OriginatorData"
+    },
+    "beneficiary": {
+      "$ref": "#/definitions/BeneficiaryData"
+    },
+    "paymentInfo": {
+      "$ref": "#/definitions/PaymentInfoData"
+    }
+  },
+  "definitions": {
+    "CardData": {
+      "type": "object",
+      "properties": {
+        "pan": {
+          "type": "string",
+          "description": "Primary Account Number (ISO field 2)"
+        },
+        "expirationDate": {
+          "type": "string",
+          "description": "Expiration Date (ISO field 14)"
+        },
+        "sequenceNumber": {
+          "type": "string",
+          "description": "Card Sequence Number (ISO field 23)"
+        },
+        "track2Data": {
+          "type": "string",
+          "description": "Track 2 Data (ISO field 35)"
+        }
+      }
+    },
+    "TransactionData": {
+      "type": "object",
+      "properties": {
+        "amount": {
+          "type": "number",
+          "description": "Transaction Amount (ISO field 4)"
+        },
+        "currencyCode": {
+          "type": "string",
+          "description": "Currency Code (ISO field 49)"
+        },
+        "transmissionDateTime": {
+          "type": "string",
+          "description": "Transmission Date & Time (ISO field 7)"
+        },
+        "stan": {
+          "type": "string",
+          "description": "System Trace Audit Number (ISO field 11)"
+        },
+        "localTransactionTime": {
+          "type": "string",
+          "description": "Local Transaction Time (ISO field 12)"
+        },
+        "localTransactionDate": {
+          "type": "string",
+          "description": "Local Transaction Date (ISO field 13)"
+        }
+      }
+    },
+    "TerminalData": {
+      "type": "object",
+      "properties": {
+        "terminalId": {
+          "type": "string",
+          "description": "Card Acceptor Terminal ID (ISO field 41)"
+        },
+        "acceptorIdCode": {
+          "type": "string",
+          "description": "Card Acceptor ID Code (ISO field 42)"
+        },
+        "acceptorNameLocation": {
+          "type": "string",
+          "description": "Card Acceptor Name/Location (ISO field 43)"
+        }
+      }
+    },
+    "AcquirerData": {
+      "type": "object",
+      "properties": {
+        "institutionId": {
+          "type": "string",
+          "description": "Acquiring Institution ID (ISO field 32)"
+        },
+        "retrievalReferenceNumber": {
+          "type": "string",
+          "description": "Retrieval Reference Number (ISO field 37)"
+        }
+      }
+    },
+    "PosData": {
+      "type": "object",
+      "properties": {
+        "entryMode": {
+          "type": "string",
+          "description": "POS Entry Mode (ISO field 22)"
+        },
+        "conditionCode": {
+          "type": "string",
+          "description": "POS Condition Code (ISO field 25)"
+        },
+        "pinCaptureCode": {
+          "type": "string",
+          "description": "POS PIN Capture Code (ISO field 26)"
+        }
+      }
+    },
+    "ResponseData": {
+      "type": "object",
+      "properties": {
+        "responseCode": {
+          "type": "string",
+          "description": "Response Code (ISO field 39)"
+        },
+        "authorizationIdResponse": {
+          "type": "string",
+          "description": "Authorization ID Response (ISO field 38)"
+        }
+      }
+    },
+    "AdditionalData": {
+      "type": "object",
+      "properties": {
+        "additionalAmounts": {
+          "type": "string",
+          "description": "Additional Amounts (ISO field 54)"
+        },
+        "emvData": {
+          "type": "string",
+          "description": "ICC/EMV Data (ISO field 55)"
+        },
+        "privateUse1": {
+          "type": "string",
+          "description": "Private Use 1 (ISO field 60)"
+        },
+        "privateUse2": {
+          "type": "string",
+          "description": "Private Use 2 (ISO field 63)"
+        }
+      }
+    },
+    "OriginatorData": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Debtor / Originator name"
+        },
+        "iban": {
+          "type": "string",
+          "description": "Debtor IBAN"
+        },
+        "bic": {
+          "type": "string",
+          "description": "Debtor agent BIC/SWIFT"
+        },
+        "address": {
+          "type": "string",
+          "description": "Debtor address"
+        }
+      }
+    },
+    "BeneficiaryData": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Creditor / Beneficiary name"
+        },
+        "iban": {
+          "type": "string",
+          "description": "Creditor IBAN"
+        },
+        "bic": {
+          "type": "string",
+          "description": "Creditor agent BIC/SWIFT"
+        },
+        "address": {
+          "type": "string",
+          "description": "Creditor address"
+        }
+      }
+    },
+    "PaymentInfoData": {
+      "type": "object",
+      "properties": {
+        "messageId": {
+          "type": "string",
+          "description": "Unique message identifier (MsgId)"
+        },
+        "instructionId": {
+          "type": "string",
+          "description": "Payment instruction identifier (InstrId)"
+        },
+        "endToEndId": {
+          "type": "string",
+          "description": "End-to-end identifier (EndToEndId)"
+        },
+        "transactionStatus": {
+          "type": "string",
+          "description": "Transaction status code (e.g. ACCP, RJCT)"
+        },
+        "settlementMethod": {
+          "type": "string",
+          "description": "Settlement method"
+        },
+        "chargeBearer": {
+          "type": "string",
+          "description": "Charge bearer (e.g. SLEV, SHAR)"
+        },
+        "creationDateTime": {
+          "type": "string",
+          "description": "Message creation date/time (CreDtTm)"
+        }
+      }
+    }
+  }
+}
